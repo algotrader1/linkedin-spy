@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LinkedIn Spy - Profile Scraper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      color: #fff;
+    }
+    .container { max-width: 800px; margin: 0 auto; padding: 40px 20px; }
+    header { text-align: center; margin-bottom: 40px; }
+    .logo { font-size: 64px; margin-bottom: 10px; }
+    h1 {
+      font-size: 36px; font-weight: 700; margin-bottom: 8px;
+      background: linear-gradient(90deg, #0A66C2, #00a0dc);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .subtitle { color: #8892b0; font-size: 16px; }
+    .lang-switch {
+      position: absolute; top: 20px; right: 20px;
+      display: flex; gap: 8px;
+    }
+    .lang-btn {
+      padding: 8px 16px; border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px; background: transparent; color: #fff;
+      cursor: pointer; font-size: 14px; transition: all 0.2s;
+    }
+    .lang-btn:hover, .lang-btn.active {
+      background: rgba(10, 102, 194, 0.3); border-color: #0A66C2;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px; padding: 30px; margin-bottom: 24px;
+      backdrop-filter: blur(10px);
+    }
+    .card-title {
+      font-size: 18px; font-weight: 600; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .input-group { display: flex; gap: 12px; margin-bottom: 16px; }
+    input[type="text"] {
+      flex: 1; padding: 16px 20px;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px; background: rgba(0, 0, 0, 0.2);
+      color: #fff; font-size: 16px; transition: all 0.2s;
+    }
+    input[type="text"]:focus {
+      outline: none; border-color: #0A66C2; background: rgba(0, 0, 0, 0.3);
+    }
+    input[type="text"]::placeholder { color: #64748b; }
+    button {
+      padding: 16px 32px; border: none; border-radius: 12px;
+      font-size: 16px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0A66C2, #0077b5); color: #fff;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(10, 102, 194, 0.3);
+    }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1); color: #fff;
+      padding: 10px 16px; font-size: 14px;
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.15); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.2); color: #ef4444;
+      padding: 8px 12px; font-size: 12px;
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.3); }
+    .progress-bar {
+      height: 8px; background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px; overflow: hidden; margin-bottom: 16px; display: none;
+    }
+    .progress-bar.active { display: block; }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #0A66C2, #00a0dc);
+      border-radius: 4px; transition: width 0.3s ease; width: 0%;
+    }
+    .logs {
+      background: rgba(0, 0, 0, 0.3); border-radius: 12px;
+      padding: 16px; max-height: 200px; overflow-y: auto;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 13px; line-height: 1.8; display: none;
+    }
+    .logs.active { display: block; }
+    .log-entry { color: #8892b0; margin-bottom: 4px; }
+    .log-entry.success { color: #10b981; }
+    .log-entry.error { color: #ef4444; }
+    .reports-list { display: flex; flex-direction: column; gap: 12px; }
+    .report-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px; background: rgba(0, 0, 0, 0.2);
+      border-radius: 12px; transition: all 0.2s;
+    }
+    .report-item:hover { background: rgba(0, 0, 0, 0.3); transform: translateX(4px); }
+    .report-icon {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border-radius: 12px; display: flex; align-items: center;
+      justify-content: center; font-size: 24px;
+    }
+    .report-name { font-weight: 500; margin-bottom: 4px; }
+    .report-date { font-size: 12px; color: #64748b; }
+    .report-actions { display: flex; gap: 8px; }
+    .empty-state { text-align: center; padding: 40px; color: #64748b; }
+    .result-card {
+      display: none; text-align: center; padding: 30px; margin-top: 20px;
+      background: rgba(16, 185, 129, 0.1); border-radius: 12px;
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+    .result-card.show { display: block; }
+    .result-icon { font-size: 56px; margin-bottom: 16px; }
+    .result-title { font-size: 22px; font-weight: 600; margin-bottom: 8px; color: #10b981; }
+    .result-subtitle { color: #8892b0; margin-bottom: 20px; }
+    .spinner {
+      display: inline-block; width: 20px; height: 20px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .tip {
+      background: rgba(10, 102, 194, 0.1);
+      border: 1px solid rgba(10, 102, 194, 0.2);
+      border-radius: 12px; padding: 16px; margin-top: 16px;
+      font-size: 14px; color: #8892b0;
+    }
+    .tip strong { color: #0A66C2; }
+    footer { text-align: center; padding: 20px; color: #64748b; font-size: 13px; }
+    footer a { color: #0A66C2; text-decoration: none; }
+    @media (max-width: 600px) {
+      .input-group { flex-direction: column; }
+      button { width: 100%; justify-content: center; }
+      .lang-switch { position: static; justify-content: center; margin-bottom: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="lang-switch">
+    <button class="lang-btn active" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" onclick="setLang('fr')">FR</button>
+  </div>
+
+  <div class="container">
+    <header>
+      <div class="logo">🕵️</div>
+      <h1>LinkedIn Spy</h1>
+      <p class="subtitle" data-en="View LinkedIn profiles anonymously - Export to PDF" data-fr="Voir les profils LinkedIn anonymement - Export PDF">View LinkedIn profiles anonymously - Export to PDF</p>
+    </header>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🔍</span>
+        <span data-en="Scrape a profile" data-fr="Scraper un profil">Scrape a profile</span>
+      </div>
+      <div class="input-group">
+        <input type="text" id="profileUrl"
+          data-placeholder-en="Paste LinkedIn profile URL here..."
+          data-placeholder-fr="Colle l'URL du profil LinkedIn ici..."
+          placeholder="Paste LinkedIn profile URL here..."
+          onkeypress="if(event.key === 'Enter') scrape()" autofocus>
+        <button id="scrapeBtn" class="btn-primary" onclick="scrape()">
+          <span id="scrapeBtnIcon">🚀</span>
+          <span id="scrapeBtnText" data-en="Scrape" data-fr="Scraper">Scrape</span>
+        </button>
+      </div>
+      <div class="progress-bar" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="logs" id="logs"></div>
+      <div class="result-card" id="resultCard">
+        <div class="result-icon">✅</div>
+        <div class="result-title" id="resultName">Profile scraped!</div>
+        <div class="result-subtitle" data-en="PDF report is ready" data-fr="Le rapport PDF est prêt">PDF report is ready</div>
+        <a id="downloadLink" href="#" target="_blank">
+          <button class="btn-primary">
+            <span>📥</span>
+            <span data-en="Open PDF" data-fr="Ouvrir le PDF">Open PDF</span>
+          </button>
+        </a>
+      </div>
+      <div class="tip">
+        <strong data-en="💡 Tip:" data-fr="💡 Astuce:">💡 Tip:</strong>
+        <span data-en="Copy the URL from your browser's address bar when viewing a LinkedIn profile." data-fr="Copie l'URL depuis la barre d'adresse quand tu es sur un profil LinkedIn.">Copy the URL from your browser's address bar when viewing a LinkedIn profile.</span><br>
+        <span data-en="Example:" data-fr="Exemple:">Example:</span> <code>https://www.linkedin.com/in/satya-nadella/</code>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📁</span>
+        <span data-en="Generated Reports" data-fr="Rapports générés">Generated Reports</span>
+      </div>
+      <div id="reportsList" class="reports-list">
+        <div class="empty-state" data-en="No reports yet" data-fr="Aucun rapport pour l'instant">No reports yet</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span data-en="🔒 Profiles are viewed anonymously - no visit notification" data-fr="🔒 Les profils sont vus anonymement - pas de notification de visite">🔒 Profiles are viewed anonymously - no visit notification</span>
+    <br><br>
+    <a href="https://github.com/YOUR_USERNAME/linkedin-spy" target="_blank">GitHub</a>
+  </footer>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let currentLang = localStorage.getItem('lang') || 'en';
+
+    const scrapeBtn = document.getElementById('scrapeBtn');
+    const scrapeBtnIcon = document.getElementById('scrapeBtnIcon');
+    const scrapeBtnText = document.getElementById('scrapeBtnText');
+    const profileUrl = document.getElementById('profileUrl');
+    const progressBar = document.getElementById('progressBar');
+    const progressFill = document.getElementById('progressFill');
+    const logs = document.getElementById('logs');
+    const resultCard = document.getElementById('resultCard');
+    const resultName = document.getElementById('resultName');
+    const downloadLink = document.getElementById('downloadLink');
+    const reportsList = document.getElementById('reportsList');
+
+    // Language handling
+    function setLang(lang) {
+      currentLang = lang;
+      localStorage.setItem('lang', lang);
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent === lang.toUpperCase());
+      });
+      document.querySelectorAll('[data-' + lang + ']').forEach(el => {
+        el.textContent = el.getAttribute('data-' + lang);
+      });
+      document.querySelectorAll('[data-placeholder-' + lang + ']').forEach(el => {
+        el.placeholder = el.getAttribute('data-placeholder-' + lang);
+      });
+      loadReports();
+    }
+
+    // Initialize language
+    setLang(currentLang);
+    loadReports();
+
+    function scrape() {
+      const url = profileUrl.value.trim();
+      const errMsg = currentLang === 'fr' ? 'Entre une URL de profil LinkedIn' : 'Enter a LinkedIn profile URL';
+      const invalidMsg = currentLang === 'fr' ? 'URL invalide' : 'Invalid URL';
+
+      if (!url) {
+        addLog('❌ ' + errMsg, 'error');
+        logs.classList.add('active');
+        return;
+      }
+      if (!url.includes('linkedin.com/in/')) {
+        addLog('❌ ' + invalidMsg + ': https://www.linkedin.com/in/username/', 'error');
+        logs.classList.add('active');
+        return;
+      }
+
+      scrapeBtn.disabled = true;
+      scrapeBtnIcon.innerHTML = '<span class="spinner"></span>';
+      scrapeBtnText.textContent = currentLang === 'fr' ? 'Scraping...' : 'Scraping...';
+      progressBar.classList.add('active');
+      progressFill.style.width = '0%';
+      resultCard.classList.remove('show');
+      logs.innerHTML = '';
+      logs.classList.add('active');
+
+      socket.emit('scrape', url);
+    }
+
+    function addLog(message, type = '') {
+      const entry = document.createElement('div');
+      entry.className = 'log-entry ' + type;
+      entry.textContent = message;
+      logs.appendChild(entry);
+      logs.scrollTop = logs.scrollHeight;
+    }
+
+    function loadReports() {
+      fetch('/api/reports')
+        .then(r => r.json())
+        .then(reports => {
+          if (reports.length === 0) {
+            const emptyText = currentLang === 'fr' ? 'Aucun rapport pour l\'instant' : 'No reports yet';
+            reportsList.innerHTML = '<div class="empty-state">' + emptyText + '</div>';
+            return;
+          }
+          const openText = currentLang === 'fr' ? 'Ouvrir' : 'Open';
+          reportsList.innerHTML = reports.map(r => `
+            <div class="report-item">
+              <a href="${r.path}" target="_blank" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; flex: 1;">
+                <div class="report-icon">📄</div>
+                <div>
+                  <div class="report-name">${r.name.replace('.pdf', '')}</div>
+                  <div class="report-date">${new Date(r.date).toLocaleString()}</div>
+                </div>
+              </a>
+              <div class="report-actions">
+                <a href="${r.path}" target="_blank"><button class="btn-secondary">${openText}</button></a>
+                <button class="btn-danger" onclick="deleteReport('${r.name}', event)">🗑️</button>
+              </div>
+            </div>
+          `).join('');
+        });
+    }
+
+    function deleteReport(filename, event) {
+      event.stopPropagation();
+      const confirmText = currentLang === 'fr' ? 'Supprimer ce rapport ?' : 'Delete this report?';
+      if (confirm(confirmText)) {
+        fetch('/api/reports/' + filename, { method: 'DELETE' }).then(() => loadReports());
+      }
+    }
+
+    socket.on('log', (message) => {
+      const type = message.includes('❌') ? 'error' : message.includes('✅') ? 'success' : '';
+      addLog(message, type);
+    });
+
+    socket.on('progress', (percent) => {
+      progressFill.style.width = percent + '%';
+    });
+
+    socket.on('scrapeSuccess', (data) => {
+      scrapeBtn.disabled = false;
+      scrapeBtnIcon.textContent = '🚀';
+      scrapeBtnText.textContent = currentLang === 'fr' ? 'Scraper' : 'Scrape';
+      progressBar.classList.remove('active');
+      resultName.textContent = data.profile.name || (currentLang === 'fr' ? 'Profil scrapé!' : 'Profile scraped!');
+      downloadLink.href = data.path;
+      resultCard.classList.add('show');
+      profileUrl.value = '';
+      loadReports();
+    });
+
+    socket.on('scrapeError', () => {
+      scrapeBtn.disabled = false;
+      scrapeBtnIcon.textContent = '🚀';
+      scrapeBtnText.textContent = currentLang === 'fr' ? 'Scraper' : 'Scrape';
+      progressBar.classList.remove('active');
+    });
+  </script>
+</body>
+</html>

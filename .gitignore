@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Reports (user-generated PDFs)
+reports/
+*.pdf
+
+# Session & credentials
+cookies.json
+.env
+
+# Logs
+*.log
+npm-debug.log*
+server.log
+
+# OS files
+.DS_Store
+.DS_Store?
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Temp files
+*.tmp
+.temp/
